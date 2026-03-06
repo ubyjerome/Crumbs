@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Crumbs</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+    :root{
+      --bg0:#070b11; --bg1:#0d1320; --bg2:#111926; --bg3:#182030;
+      --border:#1e2d42; --border2:#243548;
+      --text:#c8d6e8; --muted:#4a6080;
+      --accent:#00aaff; --accent2:#0066cc;
+      --up:#00ffaa; --down:#ff3366; --warn:#ffaa00;
+      --mono:'Fira Code','Cascadia Code','Consolas',monospace;
+    }
+
+    html{width:360px; height:560px; overflow:hidden}
+    body{
+      width:360px; height:560px;
+      background:var(--bg0); color:var(--text);
+      font-family:var(--mono); font-size:11px; line-height:1.5;
+      display:flex; flex-direction:column; overflow:hidden;
+    }
+
+    /* ── HEADER ──────────────────────────────────────── */
+    .header{
+      flex-shrink:0;
+      display:flex; align-items:center; justify-content:space-between;
+      padding:9px 14px 7px;
+      border-bottom:1px solid var(--border);
+      background:var(--bg1);
+    }
+    .logo{font-size:14px;font-weight:700;letter-spacing:.18em;color:var(--accent);text-shadow:0 0 10px #00aaff55}
+    .logo sub{color:var(--muted);font-size:9px;font-weight:400;letter-spacing:0;margin-left:5px;vertical-align:middle}
+    .header-right{display:flex;align-items:center;gap:8px}
+    .calib-badge{font-size:9px;color:var(--warn);letter-spacing:.08em}
+    .calib-badge.ok{color:var(--up)}
+    .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);transition:all .3s}
+    .dot.live{background:var(--up);box-shadow:0 0 7px var(--up);animation:blink 1.8s ease-in-out infinite}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+
+    /* ── NOT-ON-SITE BANNER ──────────────────────────── */
+    .site-warn{
+      display:none; flex-shrink:0;
+      background:#1a0d00; border-bottom:1px solid #ff660033;
+      padding:7px 14px; font-size:10px; color:var(--warn);
+      text-align:center; letter-spacing:.05em;
+    }
+    .site-warn a{color:var(--accent);text-decoration:none}
+    .site-warn a:hover{text-decoration:underline}
+
+    /* ── TABS ────────────────────────────────────────── */
+    .tabs{
+      flex-shrink:0;
+      display:flex; background:var(--bg1);
+      border-bottom:1px solid var(--border);
+    }
+    .tab{
+      flex:1; padding:7px 0; text-align:center;
+      font-size:10px; letter-spacing:.12em; color:var(--muted);
+      cursor:pointer; border-bottom:2px solid transparent;
+      transition:color .15s,border-color .15s; user-select:none;
+    }
+    .tab:hover{color:var(--text)}
+    .tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+    /* ── PANELS ──────────────────────────────────────── */
+    .panels{flex:1; overflow:hidden; position:relative}
+    .panel{
+      position:absolute; inset:0;
+      overflow-y:auto; overflow-x:hidden;
+      display:none;
+      /* custom scrollbar */
+      scrollbar-width:thin;
+      scrollbar-color:var(--border2) transparent;
+      /* push content above statusbar */
+      padding-bottom:30px;
+    }
+    .panel::-webkit-scrollbar{width:4px}
+    .panel::-webkit-scrollbar-track{background:transparent}
+    .panel::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+    .panel.active{display:block}
+
+    /* ── PRICE GRID ──────────────────────────────────── */
+    .price-grid{
+      display:grid; grid-template-columns:1fr 1fr;
+      gap:1px; background:var(--border);
+    }
+    .price-cell{background:var(--bg1);padding:10px 14px}
+    .p-label{font-size:9px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+    .p-val{font-size:15px;font-weight:700;color:var(--text);letter-spacing:.04em;font-variant-numeric:tabular-nums}
+    .p-sub{font-size:9px;color:var(--muted);margin-top:2px}
+    .p-sub.up{color:var(--up)} .p-sub.down{color:var(--down)}
+
+    /* ── PRED CARD ───────────────────────────────────── */
+    .pred-card{margin:10px 12px 0;border:1px solid var(--border2);border-radius:4px;background:var(--bg1);overflow:hidden}
+    .pred-hdr{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:6px 12px;background:var(--bg2);border-bottom:1px solid var(--border);
+      font-size:9px;letter-spacing:.1em;color:var(--muted);
+    }
+    .pred-body{display:flex;align-items:center;justify-content:center;padding:14px 12px 8px}
+    .dir-badge{
+      font-size:20px;font-weight:700;letter-spacing:.06em;
+      padding:6px 22px;border-radius:3px;border:1.5px solid;
+      min-width:100px;text-align:center;transition:all .25s;
+    }
+    .dir-badge.up  {color:var(--up);  border-color:var(--up);  background:#00ffaa11;text-shadow:0 0 12px var(--up)}
+    .dir-badge.down{color:var(--down);border-color:var(--down);background:#ff336611;text-shadow:0 0 12px var(--down)}
+    .dir-badge.none{color:var(--muted);border-color:var(--border2);font-size:13px}
+
+    .conf-wrap{padding:0 12px 12px}
+    .conf-lbl{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-bottom:4px}
+    .conf-bar{height:4px;background:var(--bg3);border-radius:2px;overflow:hidden}
+    .conf-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .35s ease}
+    .conf-fill.high{background:linear-gradient(90deg,#00aa66,var(--up))}
+    .conf-fill.low {background:linear-gradient(90deg,#663300,var(--warn))}
+
+    /* ── STATS ───────────────────────────────────────── */
+    .stat-grid{
+      display:grid;grid-template-columns:repeat(4,1fr);
+      gap:1px;background:var(--border);
+      margin:10px 12px 0;border-radius:4px;overflow:hidden;
+    }
+    .stat-cell{background:var(--bg1);padding:8px 4px;text-align:center}
+    .sc-lbl{font-size:8px;letter-spacing:.08em;color:var(--muted);margin-bottom:3px}
+    .sc-val{font-size:15px;font-weight:700;color:var(--text)}
+    .sc-val.up{color:var(--up)} .sc-val.down{color:var(--down)} .sc-val.accent{color:var(--accent)}
+
+    /* ── DATA ROWS ───────────────────────────────────── */
+    .data-rows{padding:8px 12px 0}
+    .dr{
+      display:flex;justify-content:space-between;align-items:center;
+      padding:4px 0;border-bottom:1px solid var(--bg2);font-size:10px;
+    }
+    .dr:last-child{border-bottom:none}
+    .dk{color:var(--muted)} .dv{color:var(--text)}
+    .dv.up{color:var(--up)} .dv.down{color:var(--down)}
+
+    /* ── CONTROLS ────────────────────────────────────── */
+    .controls{display:flex;gap:8px;padding:10px 12px 4px}
+    .btn{
+      flex:1;padding:7px 8px;font-family:var(--mono);font-size:10px;
+      letter-spacing:.08em;border-radius:3px;border:1px solid var(--border2);
+      background:var(--bg2);color:var(--muted);cursor:pointer;transition:all .15s;
+    }
+    .btn:hover{border-color:var(--accent);color:var(--accent);background:#00aaff11}
+    .btn.danger:hover{border-color:var(--down);color:var(--down);background:#ff336611}
+
+    /* ── LOGS ────────────────────────────────────────── */
+    .logs-toolbar{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:6px 12px;background:var(--bg1);border-bottom:1px solid var(--border);
+      font-size:9px;color:var(--muted); position:sticky;top:0;z-index:5;
+    }
+    .lf-group{display:flex;gap:5px}
+    .lf{
+      padding:2px 7px;border-radius:2px;background:var(--bg2);
+      border:1px solid var(--border);color:var(--muted);
+      font-family:var(--mono);font-size:9px;cursor:pointer;transition:all .1s;
+    }
+    .lf.active{background:var(--accent2);border-color:var(--accent);color:var(--accent)}
+
+    .log-item{
+      display:flex;gap:8px;padding:3px 12px;font-size:10px;
+      border-bottom:1px solid transparent;
+    }
+    .log-item:hover{background:var(--bg1)}
+    .li-ts{color:var(--muted);white-space:nowrap;min-width:52px}
+    .li-lvl{min-width:52px;font-weight:600}
+    .li-msg{color:var(--text);word-break:break-all}
+    .li-lvl.INFO   {color:var(--accent)}
+    .li-lvl.DEBUG  {color:#2a3a50}
+    .li-lvl.WARN   {color:var(--warn)}
+    .li-lvl.ERROR  {color:var(--down)}
+    .li-lvl.PREDICT{color:#aa88ff}
+    .li-lvl.WIN    {color:var(--up)}
+    .li-lvl.LOSS   {color:var(--down)}
+
+    .no-logs{padding:20px 12px;color:var(--muted);font-size:10px;text-align:center}
+
+    /* ── STATUS BAR ──────────────────────────────────── */
+    .statusbar{
+      flex-shrink:0;
+      background:var(--bg1);border-top:1px solid var(--border);
+      padding:4px 12px;display:flex;gap:12px;
+      font-size:9px;color:var(--muted);align-items:center;
+    }
+    .sb-item{display:flex;align-items:center;gap:4px}
+    .sb-dot{width:5px;height:5px;border-radius:50%;background:var(--muted)}
+    .sb-dot.live{background:var(--up);box-shadow:0 0 4px var(--up)}
+    .sb-dot.warn{background:var(--warn)}
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">CRUMBS <sub>v1.1</sub></div>
+  <div class="header-right">
+    <span class="calib-badge" id="calib-badge">CALIBRATING</span>
+    <div class="dot" id="dot"></div>
+  </div>
+</div>
+
+<!-- SITE WARNING BANNER -->
+<div class="site-warn" id="site-warn">
+  Not on solmoon.gg — <a id="go-link" href="#">open it</a> to activate Crumbs
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" data-tab="predict">PREDICT</div>
+  <div class="tab"        data-tab="logs">LOGS</div>
+</div>
+
+<!-- PANELS -->
+<div class="panels">
+
+  <!-- ── PREDICT ──────────────────────────────────── -->
+  <div class="panel active" id="tab-predict">
+
+    <div class="price-grid">
+      <div class="price-cell">
+        <div class="p-label">BINANCE  LIVE</div>
+        <div class="p-val"  id="bin-price">--.---</div>
+        <div class="p-sub up" id="bin-sub">connecting…</div>
+      </div>
+      <div class="price-cell">
+        <div class="p-label">SOLMOON  DOM</div>
+        <div class="p-val"  id="sol-price">--.---</div>
+        <div class="p-sub"  id="sol-sub">Δ lag --</div>
+      </div>
+    </div>
+
+    <div class="pred-card">
+      <div class="pred-hdr">
+        <span>NEXT PREDICTION</span>
+        <span id="pred-ts">--</span>
+      </div>
+      <div class="pred-body">
+        <div class="dir-badge none" id="dir-badge">WAIT</div>
+      </div>
+      <div class="conf-wrap">
+        <div class="conf-lbl"><span>CONFIDENCE</span><span id="conf-pct">--%</span></div>
+        <div class="conf-bar"><div class="conf-fill" id="conf-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-cell"><div class="sc-lbl">WINS</div>   <div class="sc-val up"     id="s-wins">0</div></div>
+      <div class="stat-cell"><div class="sc-lbl">LOSSES</div> <div class="sc-val down"   id="s-losses">0</div></div>
+      <div class="stat-cell"><div class="sc-lbl">ACCURACY</div><div class="sc-val accent" id="s-acc">--%</div></div>
+      <div class="stat-cell"><div class="sc-lbl">STREAK</div> <div class="sc-val"        id="s-streak">+0</div></div>
+    </div>
+
+    <div class="data-rows">
+      <div class="dr"><span class="dk">PREDICTED $</span> <span class="dv" id="dr-pred">--</span></div>
+      <div class="dr"><span class="dk">SLOPE  ($/s)</span><span class="dv" id="dr-slope">--</span></div>
+      <div class="dr"><span class="dk">R²  FIT</span>     <span class="dv" id="dr-r2">--</span></div>
+      <div class="dr"><span class="dk">TOTAL  CALLS</span><span class="dv" id="dr-total">0</span></div>
+      <div class="dr"><span class="dk">BEST STREAK</span> <span class="dv up" id="dr-best">0</span></div>
+      <div class="dr"><span class="dk">PENDING</span>     <span class="dv" id="dr-pend">0</span></div>
+    </div>
+
+    <div class="controls">
+      <button class="btn danger" id="btn-reset">RESET STATS</button>
+      <button class="btn"        id="btn-pause">PAUSE</button>
+    </div>
+
+  </div><!-- /predict -->
+
+  <!-- ── LOGS ─────────────────────────────────────── -->
+  <div class="panel" id="tab-logs">
+
+    <div class="logs-toolbar">
+      <div class="lf-group">
+        <button class="lf active" data-filter="ALL">ALL</button>
+        <button class="lf" data-filter="PREDICT">PRED</button>
+        <button class="lf" data-filter="WIN">WIN</button>
+        <button class="lf" data-filter="LOSS">LOSS</button>
+        <button class="lf" data-filter="ERROR">ERR</button>
+        <button class="lf" data-filter="INFO">INFO</button>
+      </div>
+      <button class="lf" id="btn-clr">CLR</button>
+    </div>
+
+    <div id="log-list"></div>
+
+  </div><!-- /logs -->
+
+</div><!-- /panels -->
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <span class="sb-item"><div class="sb-dot" id="sb-dot"></div><span id="sb-feed">DISCONNECTED</span></span>
+  <span class="sb-item" id="sb-calib">NOT CALIBRATED</span>
+  <span class="sb-item" style="margin-left:auto" id="sb-clock">--:--:--</span>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
